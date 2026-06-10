@@ -2,7 +2,7 @@
 
 
 [![pub package](https://img.shields.io/pub/v/valersi.svg?label=valersi&color=blue)](https://pub.dev/packages/valersi)
-[![pub points](https://img.shields.io/pub/points/valersi?logo=dart)](https://pub.dev/packages/get/score)
+[![pub points](https://img.shields.io/pub/points/valersi?logo=dart)](https://pub.dev/packages/valersi/score)
 [![Dart SDK](https://img.shields.io/badge/Dart-%3E%3D2.17-blue.svg)](https://dart.dev/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Dart%20VM%20%7C%20Flutter-lightgrey.svg)](https://dart.dev/)
