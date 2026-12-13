@@ -1,122 +1,152 @@
-/// Iranian bank name detector from card number or IBAN/Sheba
-///
-/// This utility detects the name of an Iranian bank based on:
-/// - The first 6 digits (BIN/IIN) of a 16-digit bank card number
-/// - The bank code part (positions 3-5, i.e. characters 2-4 after IR) of a 24-character Sheba/IBAN
-///
-/// Returns the Persian name of the bank if recognized, otherwise:
-/// - "Unknown Bank" if format is correct but code not found
-/// - "Invalid" if length or format is wrong
-class IsBankDetect {
-  /// Detects Iranian bank name from either:
-  ///   - 16-digit bank card number (شماره کارت بانکی)
-  ///   - 24-character Iranian IBAN/Sheba number (شماره شبا)
-  ///
-  /// Behavior:
-  /// - Cleans input: removes all non-digit characters
-  /// - For 16-digit input → looks up first 6 digits (BIN)
-  /// - For 24-digit input → looks up digits 3-5 (bank code in Sheba)
-  /// - Returns bank name in Persian if matched
-  /// - Returns "Unknown Bank" if code exists but not in mapping
-  /// - Returns "Invalid" for wrong length or empty input
-  ///
-  /// Examples:
-  ///   bankDetect("6037991234567890")     → "ملی ایران"
-  ///   bankDetect("IR820160000001234567890123") → "کشاورزی"
-  ///   bankDetect("6104331234567890")     → "ملت"
-  ///   bankDetect("1234")                 → "Invalid"
-  ///
-  /// Note: The mapping is based on official/known Iranian bank BINs and Sheba codes
-  /// as of 2024–2025. It may need updates over time.
-  static String bankDetect(String input) {
-    // Remove all non-digit characters to normalize input
-    input = input.replaceAll(RegExp(r'[^0-9]'), '');
+import 'to_english_numbers_validator.dart';
 
-    // Early exit for empty or whitespace-only input
-    if (input.isEmpty) return "Invalid";
-    if (input.trim().isEmpty) return "Invalid";
+const _markazi = 'مرکزی';
+const _sanatMadan = 'صنعت و معدن';
+const _mellat = 'ملت';
+const _refah = 'رفاه';
+const _maskan = 'مسکن';
+const _sepah = 'سپه';
+const _keshavarzi = 'کشاورزی';
+const _melli = 'ملی ایران';
+const _tejarat = 'تجارت';
+const _saderat = 'صادرات';
+const _toseeSaderat = 'توسعه صادرات';
+const _post = 'پست بانک';
+const _toseeTaavon = 'توسعه تعاون';
+const _tosee = 'موسسه اعتباری توسعه';
+const _ghavamin = 'قوامین';
+const _karafarin = 'کارآفرین';
+const _parsian = 'پارسیان';
+const _eghtesadNovin = 'اقتصاد نوین';
+const _saman = 'سامان';
+const _pasargad = 'پاسارگاد';
+const _sarmayeh = 'سرمایه';
+const _sina = 'سینا';
+const _mehrIran = 'مهر ایران';
+const _shahr = 'شهر';
+const _ayandeh = 'آینده';
+const _ansar = 'انصار';
+const _gardeshgari = 'گردشگری';
+const _hekmat = 'حکمت ایرانیان';
+const _day = 'دی';
+const _iranZamin = 'ایران زمین';
+const _resalat = 'رسالت';
+const _kosar = 'کوثر';
+const _melal = 'ملل';
+const _khavarmiane = 'خاورمیانه';
+const _mehrEghtesad = 'مهر اقتصاد';
+const _noor = 'نور';
 
-    // Handle Iranian Sheba/IBAN (24 digits)
-    if (input.length == 24) {
-      // Bank code is characters 2 to 4 (0-based: indices 2,3,4)
-      String bankCode = input.substring(2, 5);
+const _shebaCodes = {
+  '010': _markazi,
+  '011': _sanatMadan,
+  '012': _mellat,
+  '013': _refah,
+  '014': _maskan,
+  '015': _sepah,
+  '016': _keshavarzi,
+  '017': _melli,
+  '018': _tejarat,
+  '019': _saderat,
+  '020': _toseeSaderat,
+  '021': _post,
+  '022': _toseeTaavon,
+  '051': _tosee,
+  '052': _ghavamin,
+  '053': _karafarin,
+  '054': _parsian,
+  '055': _eghtesadNovin,
+  '056': _saman,
+  '057': _pasargad,
+  '058': _sarmayeh,
+  '059': _sina,
+  '060': _mehrIran,
+  '061': _shahr,
+  '062': _ayandeh,
+  '063': _ansar,
+  '064': _gardeshgari,
+  '065': _hekmat,
+  '066': _day,
+  '069': _iranZamin,
+  '070': _resalat,
+  '073': _kosar,
+  '075': _melal,
+  '078': _khavarmiane,
+  '079': _mehrEghtesad,
+  '080': _noor,
+};
 
-      const Map<String, String> ibanCodes = {
-        "010": "مرکزی",
-        "011": "صنعت و معدن",
-        "012": "ملت",
-        "013": "رفاه",
-        "014": "مسکن",
-        "015": "سپه",
-        "016": "کشاورزی",
-        "017": "ملی ایران",
-        "018": "تجارت",
-        "019": "صادرات",
-        "020": "توسعه صادرات",
-        "021": "پست بانک",
-        "022": "توسعه تعاون",
-        "051": "موسسه اعتباری توسعه",
-        "053": "کارآفرین",
-        "054": "پارسیان",
-        "055": "اقتصاد نوین",
-        "056": "سامان",
-        "057": "پاسارگاد",
-        "058": "سرمایه",
-        "059": "سینا",
-        "060": "قوامین",
-        "061": "شهر",
-        "062": "تتار",
-        "063": "انصار",
-        "064": "گردشگری",
-        "065": "آینده",
-        "066": "دی",
-        "069": "ایران زمین",
-        "070": "رسالت",
-        "073": "کوثر",
-        "075": "مهر ایران",
-        "078": "خاورمیانه",
-        "080": "نور",
-      };
+const _cardBins = {
+  '636795': _markazi,
+  '636797': _markazi,
+  '627961': _sanatMadan,
+  '610433': _mellat,
+  '991975': _mellat,
+  '589463': _refah,
+  '628023': _maskan,
+  '589210': _sepah,
+  '603770': _keshavarzi,
+  '639217': _keshavarzi,
+  '603799': _melli,
+  '170019': _melli,
+  '627353': _tejarat,
+  '585983': _tejarat,
+  '603769': _saderat,
+  '903769': _saderat,
+  '627648': _toseeSaderat,
+  '207177': _toseeSaderat,
+  '627760': _post,
+  '502908': _toseeTaavon,
+  '628157': _tosee,
+  '639599': _ghavamin,
+  '627488': _karafarin,
+  '502910': _karafarin,
+  '622106': _parsian,
+  '627884': _parsian,
+  '639194': _parsian,
+  '627412': _eghtesadNovin,
+  '621986': _saman,
+  '502229': _pasargad,
+  '639347': _pasargad,
+  '639607': _sarmayeh,
+  '639346': _sina,
+  '606373': _mehrIran,
+  '502806': _shahr,
+  '504706': _shahr,
+  '636214': _ayandeh,
+  '627381': _ansar,
+  '505416': _gardeshgari,
+  '505426': _gardeshgari,
+  '636949': _hekmat,
+  '502938': _day,
+  '505785': _iranZamin,
+  '504172': _resalat,
+  '505801': _kosar,
+  '606256': _melal,
+  '585947': _khavarmiane,
+  '639370': _mehrEghtesad,
+  '507677': _noor,
+};
 
-      return ibanCodes[bankCode] ?? "Unknown Bank";
-    }
-    // Handle 16-digit bank card number
-    else if (input.length == 16) {
-      // First 6 digits = BIN/IIN
-      var bankcodeCard = input.substring(0, 6);
+String _digitsOf(String input) {
+  return toEnglishDigits(input).replaceAll(RegExp(r'[^0-9]'), '');
+}
 
-      const Map<String, String> cardBins = {
-        "603799": "ملی ایران",
-        "589210": "سپه",
-        "627353": "تجارت",
-        "628023": "مسکن",
-        "627760": "پست بانک",
-        "627412": "اقتصاد نوین",
-        "622106": "پارسیان",
-        "502229": "پاسارگاد",
-        "639346": "سینا",
-        "610433": "ملت",
-        "627488": "کارآفرین",
-        "621986": "سامان",
-        "639347": "پاسارگاد",
-        "589463": "رفاه کارگران",
-        "627381": "انصار",
-        "639607": "سرمایه",
-        "636214": "آینده",
-        "502908": "توسعه تعاون",
-        "504172": "رسالت",
-        "505785": "مهر ایران",
-        "603770": "کشاورزی",
-        "639599": "قوامین",
-        "628157": "موسسه اعتباری توسعه",
-        "603769": "صادرات ",
-      };
+String? findBank(String input) {
+  final digits = _digitsOf(input);
 
-      return cardBins[bankcodeCard] ?? 'Unknown Bank';
-    }
-    // Any other length is invalid
-    else {
-      return 'Invalid';
-    }
+  switch (digits.length) {
+    case 24:
+      return _shebaCodes[digits.substring(2, 5)];
+    case 16:
+      return _cardBins[digits.substring(0, 6)];
+    default:
+      return null;
   }
+}
+
+String detectBank(String input) {
+  final length = _digitsOf(input).length;
+  if (length != 16 && length != 24) return 'Invalid';
+  return findBank(input) ?? 'Unknown Bank';
 }

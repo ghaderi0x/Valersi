@@ -1,0 +1,6 @@
+.github/
+.idea/
+*.iml
+.dart_tool/
+pubspec.lock
+.DS_Store

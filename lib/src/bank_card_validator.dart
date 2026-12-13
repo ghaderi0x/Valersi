@@ -1,60 +1,25 @@
-/// Iranian bank card number validator using Luhn algorithm
-///
-/// This class provides validation for 16-digit Iranian bank card numbers
-/// (شماره کارت بانکی ۱۶ رقمی) according to the standard Luhn checksum algorithm.
-class IsValidBankCardNo {
-  /// Validates whether the given string is a valid 16-digit Iranian bank card number.
-  ///
-  /// Performs the following checks:
-  /// - Removes all spaces and dashes
-  /// - Ensures exactly 16 digits
-  /// - Rejects all-zero card number (0000 0000 0000 0000)
-  /// - Verifies only digits are present
-  /// - Applies Luhn algorithm checksum validation
-  ///
-  /// Example valid formats (before normalization):
-  /// - "6037991234567890"
-  /// - "6037 9912 3456 7890"
-  /// - "6037-9912-3456-7890"
-  ///
-  /// Returns `true` if the input passes all validations, `false` otherwise.
-  static bool bankCardNO(String input) {
-    // Remove spaces and dashes to normalize the input
-    input = input.replaceAll(RegExp(r'[\s-]'), '');
+import 'digit_check.dart';
+import 'to_english_numbers_validator.dart';
+import 'validation_failure.dart';
 
-    // Must be exactly 16 characters after normalization
-    if (input.length != 16) return false;
+ValidationFailure? checkBankCard(String input) {
+  final card = toEnglishDigits(input).replaceAll(RegExp(r'[\s-]'), '');
 
-    // Commonly used test/invalid all-zero card number
-    if (input == "0000000000000000") return false;
+  final failure = checkDigitString(card, 16);
+  if (failure != null) return failure;
+  if (card == '0' * 16) return ValidationFailure.repeatedDigits;
 
-    // Ensure the string contains only digits
-    if (!RegExp(r'^\d{16}$').hasMatch(input)) {
-      return false;
+  var sum = 0;
+  for (var i = 0; i < card.length; i++) {
+    var digit = int.parse(card[card.length - 1 - i]);
+    if (i.isOdd) {
+      digit *= 2;
+      if (digit > 9) digit -= 9;
     }
-
-    int sum = 0;
-    bool shouldDouble = false;
-
-    // Process digits from right to left (standard Luhn direction)
-    for (int i = input.length - 1; i >= 0; i--) {
-      int digit = int.parse(input[i]);
-
-      // Double every second digit from the right
-      if (shouldDouble) {
-        digit *= 2;
-        // If doubling results in two digits, subtract 9 (or sum the digits)
-        if (digit > 9) {
-          digit -= 9;
-        }
-      }
-
-      sum += digit;
-      // Toggle for next digit
-      shouldDouble = !shouldDouble;
-    }
-
-    // Valid if total sum is divisible by 10
-    return sum % 10 == 0;
+    sum += digit;
   }
+
+  return sum % 10 == 0 ? null : ValidationFailure.invalidChecksum;
 }
+
+bool isValidBankCard(String input) => checkBankCard(input) == null;

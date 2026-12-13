@@ -1,33 +1,23 @@
 name: valersi
-version: 1.0.0
-description: A comprehensive validation library for Iranian developers. Valersi includes 16+ essential validators like National ID, IBAN, BankCards and more for both Dart and Flutter projects.
-
-homepage: https://github.com/ghaderi0x/Valersi 
-repository: https://github.com/ghaderi0x/Valersi.git
+description: Validators and formatters for Iranian apps. National code, Sheba, bank cards, postal codes, Persian digits and more, in pure Dart.
+version: 1.1.0
+repository: https://github.com/ghaderi0x/Valersi
 issue_tracker: https://github.com/ghaderi0x/Valersi/issues
 
-documentation: https://pub.dev/documentation/valersi/latest/
-
 topics:
-  - iranian
-  - validator
-  - national-code
+  - validation
+  - iran
+  - persian
   - iban
   - bank-card
-  - persian-numbers
-  - flutter
-  - dart
-  - farsi
-  - persian
-  - UUID
-  - email
-  - Legal ID
+
+screenshots:
+  - description: Valersi, validators and formatters for Iranian apps.
+    path: assets/banner.png
 
 environment:
-  sdk: '>=3.0.0 <4.0.0' 
-  
-dependencies:
-
+  sdk: ^3.0.0
 
 dev_dependencies:
+  lints: ^3.0.0
   test: ^1.29.0

@@ -1,131 +1,251 @@
-import 'src/bank_card_validator.dart';
-import 'src/national_code_validator.dart';
-import 'src/iban_validator.dart';
-import 'src/is_safe_validator.dart';
-import 'src/to_persian_numbers_validator.dart';
-import 'src/to_english_numbers_validator.dart';
-import 'src/format_card_number_validator.dart';
-import 'src/post_code_validator.dart';
-import 'src/email_validator.dart';
-import 'src/uuid_validator.dart';
-import 'src/legal_national_id_validator.dart';
-import 'src/format_money_validator.dart';
+/// Validators and formatters for the data Iranian apps deal with every day:
+/// national codes, Sheba numbers, bank cards, postal codes, mobile numbers,
+/// Persian digits and more.
+///
+/// Everything lives on the [Valersi] class:
+///
+/// ```dart
+/// import 'package:valersi/valersi.dart';
+///
+/// Valersi.nationalCode('1653976772'); // true
+/// Valersi.bankName('6037991199500590'); // ملی ایران
+/// Valersi.formatMoney('۱۲۵۰۰۰۰۰'); // ۱۲,۵۰۰,۰۰۰
+/// ```
+///
+/// Validators that take numbers also accept Persian and Arabic-Indic digits.
+///
+/// The same checks are available straight on strings through [ValersiString],
+/// and the `check…` methods tell you why an input was rejected through
+/// [ValidationFailure].
+library;
+
+import 'src/bank_card_validator.dart' hide checkBankCard;
 import 'src/bank_detect_validator.dart';
+import 'src/checks.dart' as checks;
+import 'src/email_validator.dart' hide checkEmail, checkGmail;
+import 'src/format_card_number_validator.dart';
+import 'src/format_money_validator.dart';
+import 'src/iban_validator.dart' hide checkIban;
 import 'src/is_english_validator.dart';
 import 'src/is_persian_validator.dart';
+import 'src/is_safe_validator.dart';
+import 'src/jalali_date_validator.dart' hide checkJalaliDate;
+import 'src/legal_national_id_validator.dart' hide checkLegalId;
+import 'src/mobile_validator.dart' hide checkMobile;
+import 'src/national_code_validator.dart' hide checkNationalCode;
+import 'src/normalize_persian_validator.dart';
+import 'src/persian_words_validator.dart';
+import 'src/post_code_validator.dart' hide checkPostCode;
+import 'src/to_english_numbers_validator.dart';
+import 'src/to_persian_numbers_validator.dart';
+import 'src/uuid_validator.dart' hide checkUuid;
+import 'src/validation_failure.dart';
 
-/// Iranian-specific data validation and formatting utilities (مخصوص برنامه‌نویسان ایرانی) By AmirMohammad Ghaderi
+export 'src/string_extensions.dart' show ValersiString;
+export 'src/validation_failure.dart' show ValidationFailure;
+
+/// Static validators and formatters for Iranian data.
 ///
-/// This class provides static methods for validating and formatting common Iranian
-/// data types such as national ID (کد ملی), bank card numbers (شماره کارت بانکی),
-/// Sheba/IBAN, postal codes, Persian/English number conversion, and more.
+/// The class cannot be instantiated, call the methods directly, for example
+/// `Valersi.nationalCode('1653976772')`.
 class Valersi {
-  /// Validates Iranian national code (کد ملی ۱۰ رقمی).
+  Valersi._();
+
+  /// Checks a 10-digit national code (کد ملی), including its check digit.
   ///
-  /// Returns `true` if the input is a valid 10-digit Iranian national code.
-  /// The validation follows the official Iranian checksum algorithm.
-  static bool nationalCode(String input) {
-    return IsValidNationalCode.nationalCode(input);
-  }
+  /// Codes made of one repeated digit, such as `1111111111`, are rejected.
+  static bool nationalCode(String input) => isValidNationalCode(input);
 
-  /// Validates Iranian bank card number (شماره کارت بانکی ۱۶ رقمی).
+  /// Checks an 11-digit legal entity ID (شناسه ملی حقوقی).
+  static bool legalId(String input) => isValidLegalId(input);
+
+  /// Old name of [legalId].
+  @Deprecated('Use legalId instead.')
+  static bool legalNationID(String input) => isValidLegalId(input);
+
+  /// Checks a 16-digit bank card number with the Luhn algorithm.
   ///
-  /// Uses the Luhn algorithm to check validity.
-  /// Returns `true` for valid 16-digit Iranian bank cards.
-  static bool bankCardNO(String input) {
-    return IsValidBankCardNo.bankCardNO(input);
-  }
+  /// Spaces and dashes are ignored.
+  static bool bankCard(String input) => isValidBankCard(input);
 
-  /// Validates Iranian IBAN / Sheba number (شماره شبا).
+  /// Old name of [bankCard].
+  @Deprecated('Use bankCard instead.')
+  static bool bankCardNO(String input) => isValidBankCard(input);
+
+  /// Checks a Sheba number (شماره شبا).
   ///
-  /// Checks format, length and checksum according to Iranian banking standards.
-  static bool iban(String input) {
-    return IsValidIban.iban(input);
-  }
+  /// The `IR` prefix is optional and spaces or dashes are ignored.
+  static bool iban(String input) => isValidIban(input);
 
-  /// Validates Iranian mobile phone number (شماره موبایل).
+  /// Checks a 10-digit postal code (کد پستی) against the Iran Post format
+  /// rules.
   ///
-  /// Expects format: 09xxxxxxxxx (exactly 11 digits starting with 09)
-  static bool mobileNO(String input) {
-    return RegExp(r'^09[0-9]{9}$').hasMatch(input);
-  }
+  /// Spaces and dashes are ignored.
+  static bool postCode(String input) => isValidPostCode(input);
 
-  /// Converts English/Latin digits to Persian digits.
+  /// Checks an Iranian mobile number.
   ///
-  /// Example: "123" → "۱۲۳"
-  static String toPersianNumbers(String input) {
-    return IsValidtoPersianNumbers.toPersianNumbers(input);
-  }
+  /// Accepts `09123456789`, `9123456789`, `989123456789`, `+989123456789` and
+  /// `00989123456789`, with optional spaces, dashes or parentheses. Only
+  /// prefixes used by Iranian operators are accepted.
+  static bool mobile(String input) => isValidMobile(input);
 
-  /// Converts Persian digits to English/Latin digits.
+  /// Old name of [mobile].
+  @Deprecated('Use mobile instead.')
+  static bool mobileNO(String input) => isValidMobile(input);
+
+  /// Checks that the text is a well-formed email address.
   ///
-  /// Example: "۱۲۳" → "123"
-  static String toEnglishNumbers(String input) {
-    return IsVaildToEnglishNumbers.toEnglishNumbers(input);
-  }
+  /// This is a practical check, not a full RFC 5322 parser. Use [gmail] to
+  /// accept Gmail addresses only.
+  static bool email(String input) => isValidEmail(input);
 
-  /// Formats bank card number with groups of 4 digits separated by space.
+  /// Checks that the text is a well-formed `gmail.com` address.
+  static bool gmail(String input) => isValidGmail(input);
+
+  /// Checks a UUID of version 1 to 8, with or without hyphens.
   ///
-  /// Example: "6037991234567890" → "6037 9912 3456 7890"
-  static String formatCardNo(String input) {
-    return IsValidFormatCardNO.formatCardNo(input);
-  }
+  /// The nil and max UUIDs are accepted too.
+  static bool uuid(String input) => isValidUuid(input);
 
-  /// Validates Iranian postal code (کد پستی ۱۰ رقمی).
-  static bool postCode(String input) {
-    return IsValidPostCode.postCode(input);
-  }
+  /// Checks a UUID and requires it to be version 4.
+  static bool uuidV4(String input) => isValidUuidV4(input);
 
-  /// Validates email address format.
+  /// Old name of [uuidV4].
+  @Deprecated('Use uuidV4 instead.')
+  static bool uuidv4(String input) => isValidUuidV4(input);
+
+  /// Returns the Persian name of the bank behind a 16-digit card number or a
+  /// 24-digit Sheba number, or `null` when the bank is unknown or the input has
+  /// any other length.
+  static String? bankName(String input) => findBank(input);
+
+  /// Same lookup as [bankName], but answers with text instead of `null`.
   ///
-  /// Uses a reasonable regex suitable for most common cases.
-  static bool email(String input) {
-    return IsValidateEmail.email(input);
-  }
+  /// Returns `Unknown Bank` for unrecognised codes and `Invalid` when the input
+  /// is not 16 or 24 digits long.
+  @Deprecated('Use bankName instead.')
+  static String bankDetect(String input) => detectBank(input);
 
-  /// Validates whether the string is a valid UUID (any version).
-  static bool uuid(String input) {
-    return IsValidUUID.isValid(input);
-  }
-
-  /// Validates whether the string is a valid UUID v4.
-  static bool uuidv4(String input) {
-    return IsValidUUID.isValidV4(input);
-  }
-
-  /// Validates Iranian legal national ID (شناسه ملی حقوقی – ۱۱ رقمی).
-  static bool legalNationID(String input) {
-    return IsValidLegalNationalId.legalNationalId(input);
-  }
-
-  /// Formats number as Iranian money with proper thousand separators and Persian digits.
+  /// Groups a card number in fours, like `6037 9911 9950 0590`.
   ///
-  /// Example: "1234567" → "۱,۲۳۴,۵۶۷"
-  static String formatMoney(String input) {
-    return DoFormatMoney.formatMoney(input);
-  }
+  /// Anything that is not a digit is dropped. Persian digits stay Persian.
+  static String formatCardNumber(String input) => formatCardNumberText(input);
 
-  /// Detects Iranian bank name from 16-digit bank card number (BIN/IIN based).
+  /// Old name of [formatCardNumber].
+  @Deprecated('Use formatCardNumber instead.')
+  static String formatCardNo(String input) => formatCardNumberText(input);
+
+  /// Adds thousands separators to an amount.
   ///
-  /// Returns bank name in Persian (or "نامشخص" if not recognized).
-  static String bankDetect(String input) {
-    return IsBankDetect.bankDetect(input);
-  }
+  /// A leading minus sign and a decimal part are kept, leading zeros are
+  /// dropped, and the result uses Persian digits when the input did. Returns
+  /// `0` when the input has no digits.
+  static String formatMoney(String input) => formatAmount(input);
 
-  /// Checks if the string contains only English/Latin letters and basic symbols.
-  static bool isEnglish(String input) {
-    return IsValidEnglish.isEnglish(input);
-  }
+  /// Replaces Latin digits with Persian ones.
+  static String toPersianNumbers(String input) => toPersianDigits(input);
 
-  /// Checks if the string contains only Persian (Farsi) characters.
-  static bool isPersian(String input) {
-    return IsValidPersian.isPersian(input);
-  }
+  /// Replaces Persian and Arabic-Indic digits with Latin ones.
+  static String toEnglishNumbers(String input) => toEnglishDigits(input);
 
-  /// Basic safety check – detects potentially dangerous/invalid characters.
+  /// Checks a Jalali (Shamsi) date written as `1403/05/12`, `1403-5-12`,
+  /// `1403.05.12` or `14030512`.
   ///
-  /// Useful for input sanitization before saving to database or logging.
-  static bool isSafe(String input) {
-    return IsDataSafe.isSafe(input);
-  }
+  /// Months 1 to 6 have 31 days, months 7 to 11 have 30, and Esfand has 29 or
+  /// 30 depending on the leap year (33-year rule).
+  static bool jalaliDate(String input) => isValidJalaliDate(input);
+
+  /// Like [nationalCode], but tells you why the code was rejected.
+  ///
+  /// Returns `null` when the code is valid.
+  static ValidationFailure? checkNationalCode(String input) =>
+      checks.checkNationalCode(input);
+
+  /// Like [legalId], but tells you why the ID was rejected.
+  ///
+  /// Returns `null` when the ID is valid.
+  static ValidationFailure? checkLegalId(String input) =>
+      checks.checkLegalId(input);
+
+  /// Like [bankCard], but tells you why the number was rejected.
+  ///
+  /// Returns `null` when the number is valid.
+  static ValidationFailure? checkBankCard(String input) =>
+      checks.checkBankCard(input);
+
+  /// Like [iban], but tells you why the Sheba number was rejected.
+  ///
+  /// Returns `null` when the number is valid.
+  static ValidationFailure? checkIban(String input) => checks.checkIban(input);
+
+  /// Like [postCode], but tells you why the code was rejected.
+  ///
+  /// Returns `null` when the code is valid.
+  static ValidationFailure? checkPostCode(String input) =>
+      checks.checkPostCode(input);
+
+  /// Like [mobile], but tells you why the number was rejected.
+  ///
+  /// Returns `null` when the number is valid.
+  static ValidationFailure? checkMobile(String input) =>
+      checks.checkMobile(input);
+
+  /// Like [email], but tells you why the address was rejected.
+  ///
+  /// Returns `null` when the address is valid.
+  static ValidationFailure? checkEmail(String input) =>
+      checks.checkEmail(input);
+
+  /// Like [gmail], but tells you why the address was rejected.
+  ///
+  /// Returns `null` when the address is valid.
+  static ValidationFailure? checkGmail(String input) =>
+      checks.checkGmail(input);
+
+  /// Like [uuid], but tells you why the text was rejected.
+  ///
+  /// Returns `null` when the UUID is valid.
+  static ValidationFailure? checkUuid(String input) => checks.checkUuid(input);
+
+  /// Like [jalaliDate], but tells you why the date was rejected.
+  ///
+  /// Returns `null` when the date is valid.
+  static ValidationFailure? checkJalaliDate(String input) =>
+      checks.checkJalaliDate(input);
+
+  /// Writes a number out in Persian words.
+  ///
+  /// `Valersi.numberToWords('1234')` gives `هزار و دویست و سی و چهار`. Accepts
+  /// any digit style, thousands separators, a leading minus sign and a decimal
+  /// part (`2.5` becomes `دو و پنج دهم`). Supports up to 15 whole digits and 9
+  /// decimals, and returns `null` for anything else.
+  static String? numberToWords(String input) => numberToWordsText(input);
+
+  /// Reads a number written in Persian words, the reverse of [numberToWords].
+  ///
+  /// `Valersi.wordsToNumber('دو میلیون و سیصد هزار')` gives `2300000`. Handles
+  /// whole numbers up to `999999999999999` and a leading `منفی`. Returns `null`
+  /// when the text is not a number in words.
+  static int? wordsToNumber(String input) => wordsToNumberValue(input);
+
+  /// Cleans up Persian text.
+  ///
+  /// Turns Arabic `ي`, `ى` and `ك` into `ی` and `ک`, Arabic-Indic digits into
+  /// Persian ones, removes diacritics and tatweel, replaces odd spaces with
+  /// normal ones, tidies zero-width non-joiners and collapses repeated spaces.
+  static String normalizePersian(String input) => normalizePersianText(input);
+
+  /// Whether the text contains at least one Latin letter, digit or hyphen.
+  static bool isEnglish(String input) => containsEnglish(input);
+
+  /// Whether the text contains at least one Persian or Arabic-script character.
+  static bool isPersian(String input) => containsPersian(input);
+
+  /// Whether the text is free of a small set of characters that often cause
+  /// trouble in SQL, HTML and shells, such as quotes, brackets, `;` and `--`.
+  ///
+  /// This is a quick filter, not a substitute for parameterised queries and
+  /// proper escaping.
+  static bool isSafe(String input) => isSafeInput(input);
 }
