@@ -245,6 +245,6 @@ dart test -p chrome
 
 MIT. فایل [LICENSE](LICENSE) را ببینید.
 
-ساخته‌شده توسط امیرمحمد قادری، ghaderi.dev404@gmail.com
+Made by A.M Ghaderi, ghaderi.dev404@gmail.com.
 
 </div>
