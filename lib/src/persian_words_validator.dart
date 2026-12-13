@@ -165,8 +165,8 @@ int? wordsToNumberValue(String input) {
       final level = unit >= 100
           ? 3
           : unit >= 20
-          ? 2
-          : 1;
+              ? 2
+              : 1;
       if (level >= stage || (stage == 2 && unit >= 10)) return null;
       stage = level;
       group += unit;

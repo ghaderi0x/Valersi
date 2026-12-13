@@ -10,8 +10,8 @@ String formatAmount(String input) {
   final negative = latin.startsWith('-') || latin.startsWith('\u2212');
 
   final parts = latin.split(RegExp(r'[.\u066B]'));
-  final whole = _digitsOnly(parts.first)
-      .replaceFirst(RegExp(r'^0+(?=[0-9])'), '');
+  final whole =
+      _digitsOnly(parts.first).replaceFirst(RegExp(r'^0+(?=[0-9])'), '');
   final fraction = parts.length > 1 ? _digitsOnly(parts[1]) : '';
   if (whole.isEmpty && fraction.isEmpty) return '0';
 

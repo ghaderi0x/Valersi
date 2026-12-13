@@ -3,9 +3,8 @@ import 'to_english_numbers_validator.dart';
 import 'validation_failure.dart';
 
 ValidationFailure? checkIban(String input) {
-  var sheba = toEnglishDigits(input)
-      .replaceAll(RegExp(r'[\s-]'), '')
-      .toUpperCase();
+  var sheba =
+      toEnglishDigits(input).replaceAll(RegExp(r'[\s-]'), '').toUpperCase();
   if (sheba.startsWith('IR')) sheba = sheba.substring(2);
 
   final failure = checkDigitString(sheba, 24);
