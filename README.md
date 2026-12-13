@@ -206,4 +206,4 @@ dart test -p chrome
 
 MIT. See [LICENSE](LICENSE).
 
-Made by AmirMohammad Ghaderi, ghaderi.dev404@gmail.com.
+Made by A.M Ghaderi, ghaderi.dev404@gmail.com.
